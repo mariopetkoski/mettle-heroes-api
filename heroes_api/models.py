@@ -29,3 +29,18 @@ class BookingIn(BaseModel):
         if self.end <= self.start:
             raise ValueError("end must be after start")
         return self
+
+
+class TimeWindow(BaseModel):
+    """A window in plain local time, the same way bookings are stored."""
+
+    start: datetime
+    end: datetime
+
+    @model_validator(mode="after")
+    def local_and_end_after_start(self):
+        if self.start.tzinfo is not None or self.end.tzinfo is not None:
+            raise ValueError("times must be local, without a time zone offset")
+        if self.end <= self.start:
+            raise ValueError("end must be after start")
+        return self

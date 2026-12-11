@@ -60,3 +60,26 @@ def get_booking(conn: sqlite3.Connection, booking_id: int) -> dict:
 def list_bookings(conn: sqlite3.Connection, client_id: int) -> list[dict]:
     rows = conn.execute(BOOKING_QUERY + " WHERE b.client_id = ? ORDER BY b.id", (client_id,)).fetchall()
     return [to_dict(row) for row in rows]
+
+
+def overlapping_bookings(
+    conn: sqlite3.Connection, start: datetime, end: datetime, hero_id: int | None = None
+) -> list[dict]:
+    """Bookings that overlap start-end, optionally for one hero.
+
+    Back-to-back bookings do not overlap. Times are compared as text, which
+    works because they are stored in one format: local time, to the minute.
+    """
+    query = BOOKING_QUERY + " WHERE b.start < ? AND b.end > ?"
+    params: list = [end.isoformat(timespec="minutes"), start.isoformat(timespec="minutes")]
+    if hero_id is not None:
+        query += " AND b.hero_id = ?"
+        params.append(hero_id)
+    rows = conn.execute(query + " ORDER BY b.start, b.id", params).fetchall()
+    return [to_dict(row) for row in rows]
+
+
+def available_heroes(conn: sqlite3.Connection, start: datetime, end: datetime) -> list[dict]:
+    busy = {booking["hero"] for booking in overlapping_bookings(conn, start, end)}
+    roster = conn.execute("SELECT name, power FROM heroes ORDER BY id")
+    return [dict(row) for row in roster if row["name"] not in busy]
