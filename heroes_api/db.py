@@ -18,6 +18,13 @@ HEROES = [
     ("Paperweight", "Can make anything too heavy to blow away"),
 ]
 
+# Working hours for heroes who keep them, as (start, end) local times.
+# An end earlier than the start means the shift runs past midnight.
+# Heroes not listed here are on duty around the clock.
+SHIFTS = {
+    "Late Shift": ("23:00", "07:00"),
+}
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS clients (
     id INTEGER PRIMARY KEY,

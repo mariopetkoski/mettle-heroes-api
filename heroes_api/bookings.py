@@ -8,6 +8,20 @@ class NotFound(Exception):
     pass
 
 
+def overlaps(a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime) -> bool:
+    """True when two time ranges share any time. Ranges that only touch do not overlap."""
+    return a_start < b_end and b_start < a_end
+
+
+def busy_hero_ids(conn: sqlite3.Connection, start: datetime, end: datetime) -> set[int]:
+    rows = conn.execute("SELECT hero_id, start, end FROM bookings").fetchall()
+    return {
+        row["hero_id"]
+        for row in rows
+        if overlaps(datetime.fromisoformat(row["start"]), datetime.fromisoformat(row["end"]), start, end)
+    }
+
+
 def hours_between(start: str, end: str) -> float:
     delta = datetime.fromisoformat(end) - datetime.fromisoformat(start)
     return delta.total_seconds() / 3600
