@@ -13,6 +13,11 @@ def hours_between(start: str, end: str) -> float:
     return delta.total_seconds() / 3600
 
 
+def stamp(moment: datetime) -> str:
+    """The text form bookings are stored in. Overlap checks compare these strings."""
+    return moment.isoformat(timespec="minutes")
+
+
 def to_dict(row: sqlite3.Row) -> dict:
     return {
         "id": row["id"],
@@ -38,8 +43,8 @@ def create_booking(conn: sqlite3.Connection, booking: BookingIn) -> dict:
             booking.client_id,
             hero["id"],
             booking.mission,
-            booking.start.isoformat(timespec="minutes"),
-            booking.end.isoformat(timespec="minutes"),
+            stamp(booking.start),
+            stamp(booking.end),
         ),
     )
     conn.commit()
@@ -55,6 +60,22 @@ FROM bookings b JOIN heroes h ON h.id = b.hero_id
 def get_booking(conn: sqlite3.Connection, booking_id: int) -> dict:
     row = conn.execute(BOOKING_QUERY + " WHERE b.id = ?", (booking_id,)).fetchone()
     return to_dict(row)
+
+
+def find_clashes(
+    conn: sqlite3.Connection, start: datetime, end: datetime, hero_id: int | None = None
+) -> list[dict]:
+    """Bookings that overlap start..end, for one hero or for all of them.
+
+    A booking that ends exactly at start, or starts exactly at end, does not clash.
+    """
+    query = BOOKING_QUERY + " WHERE b.start < ? AND b.end > ?"
+    params: list = [stamp(end), stamp(start)]
+    if hero_id is not None:
+        query += " AND b.hero_id = ?"
+        params.append(hero_id)
+    rows = conn.execute(query + " ORDER BY b.start, b.id", params).fetchall()
+    return [to_dict(row) for row in rows]
 
 
 def list_bookings(conn: sqlite3.Connection, client_id: int) -> list[dict]:
