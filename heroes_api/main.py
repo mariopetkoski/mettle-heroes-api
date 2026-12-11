@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException
 from heroes_api import bookings, db
 from heroes_api.availability import available_heroes
 from heroes_api.invoices import generate_invoice
-from heroes_api.models import BookingIn, ClientIn, TierChange
+from heroes_api.models import BookingIn, ClientIn, TierChange, check_local_minute
 
 
 def create_app(db_path: str | None = None) -> FastAPI:
@@ -46,6 +46,11 @@ def create_app(db_path: str | None = None) -> FastAPI:
 
     @app.get("/heroes/available")
     def list_available_heroes(start: datetime, end: datetime):
+        try:
+            check_local_minute(start)
+            check_local_minute(end)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error))
         if end <= start:
             raise HTTPException(status_code=422, detail="end must be after start")
         return available_heroes(conn, start, end)

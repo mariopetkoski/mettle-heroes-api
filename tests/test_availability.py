@@ -129,3 +129,33 @@ def test_an_invalid_window_returns_422(client, params):
     response = client.get("/heroes/available", params=params)
 
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"start": "2026-09-14T10:00Z", "end": "2026-09-14T11:00Z"},
+        {"start": "2026-09-14T10:00+01:00", "end": "2026-09-14T11:00+01:00"},
+        {"start": "2026-09-14T10:00Z", "end": "2026-09-14T11:00"},  # mixed
+        {"start": "2026-09-14T23:30Z", "end": "2026-09-15T00:30Z"},  # inside Late Shift's hours
+    ],
+)
+def test_a_window_with_a_timezone_offset_returns_422(client, harbour_council, params):
+    book(client, harbour_council["id"])
+
+    response = client.get("/heroes/available", params=params)
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"start": "2026-09-14T12:00:10", "end": "2026-09-14T13:00"},
+        {"start": "2026-09-14T12:00", "end": "2026-09-14T13:00:00.5"},
+    ],
+)
+def test_a_window_with_seconds_returns_422(client, params):
+    response = client.get("/heroes/available", params=params)
+
+    assert response.status_code == 422
