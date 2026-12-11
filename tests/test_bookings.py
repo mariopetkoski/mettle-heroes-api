@@ -50,6 +50,18 @@ def test_booking_must_end_after_it_starts(client, harbour_council):
     assert response.status_code == 422
 
 
+def test_booking_with_a_timezone_offset_returns_422(client, harbour_council):
+    response = book(client, harbour_council["id"], start="2026-09-14T07:00+05:00", end="2026-09-14T09:00+05:00")
+
+    assert response.status_code == 422
+
+
+def test_booking_with_an_offset_on_one_end_returns_422(client, harbour_council):
+    response = book(client, harbour_council["id"], start="2026-09-14T07:00", end="2026-09-14T09:00Z")
+
+    assert response.status_code == 422
+
+
 def test_list_bookings_for_a_client(client, harbour_council):
     book(client, harbour_council["id"], hero="Quorum")
     book(client, harbour_council["id"], hero="Pivot")

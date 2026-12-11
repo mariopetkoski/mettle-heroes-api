@@ -26,6 +26,9 @@ class BookingIn(BaseModel):
 
     @model_validator(mode="after")
     def end_after_start(self):
+        # Times are stored as naive text and compared as strings, so offsets are refused.
+        if self.start.tzinfo is not None or self.end.tzinfo is not None:
+            raise ValueError("start and end must not include a timezone offset")
         if self.end <= self.start:
             raise ValueError("end must be after start")
         return self
